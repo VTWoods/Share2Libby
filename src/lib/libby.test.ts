@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isBlockedHostname } from "@/lib/fetcher";
 import {
   buildLibbySearchUrl,
+  buildLibbyTitleUrl,
   buildSuggestedQuery,
   normalizeLibrarySlug,
 } from "@/lib/libby";
@@ -34,9 +35,30 @@ describe("libby helpers", () => {
     );
   });
 
-  it("builds suggested query from title and primary author", () => {
+  it("builds direct Libby title URLs for native app deep-linking", () => {
+    expect(buildLibbyTitleUrl("5662538", "nypl")).toBe(
+      "https://libbyapp.com/library/nypl/everything/page-1/5662538",
+    );
+    expect(buildLibbyTitleUrl("5662538")).toBe(
+      "https://share.libbyapp.com/title/5662538",
+    );
+  });
+
+  it("builds suggested query from title and primary author and strips series tags", () => {
     expect(
       buildSuggestedQuery({ title: "Dune", authors: ["Frank Herbert"] }),
+    ).toBe("Dune Frank Herbert");
+    expect(
+      buildSuggestedQuery({
+        title: "The Way of Kings (The Stormlight Archive, #1)",
+        authors: ["Brandon Sanderson"],
+      }),
+    ).toBe("The Way of Kings Brandon Sanderson");
+    expect(
+      buildSuggestedQuery({
+        title: "Dune (Dune Chronicles, Book 1) (Unabridged)",
+        authors: ["Frank Herbert"],
+      }),
     ).toBe("Dune Frank Herbert");
     expect(buildSuggestedQuery({ title: "Dune", authors: [] })).toBe("Dune");
   });

@@ -306,7 +306,7 @@ export function Share2LibbyApp({
                 inputMode="url"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Paste a StoryGraph book link..."
+                placeholder="Paste a StoryGraph or Goodreads book link..."
                 className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-teal-500 focus:outline-none sm:text-sm"
               />
               <button

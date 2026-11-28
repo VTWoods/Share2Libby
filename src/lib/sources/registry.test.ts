@@ -7,18 +7,18 @@ describe("lookupSharedBook", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe("MISSING_URL");
-      expect(result.supportedSources.length).toBeGreaterThan(0);
+      expect(result.supportedSources.length).toBeGreaterThanOrEqual(2);
     }
   });
 
   it("returns UNSUPPORTED_SOURCE for domains not yet supported", async () => {
     const result = await lookupSharedBook({
-      url: "https://www.goodreads.com/book/show/54493401-project-hail-mary",
+      url: "https://example.com/book/54493401",
     });
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe("UNSUPPORTED_SOURCE");
-      expect(result.error).toContain("www.goodreads.com");
+      expect(result.error).toContain("example.com");
     }
   });
 
@@ -66,6 +66,7 @@ describe("lookupSharedBook", () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
+      expect(result.book.source).toBe("storygraph");
       expect(result.book.title).toBe("Project Hail Mary");
       expect(result.book.authors).toEqual(["Andy Weir"]);
       expect(result.suggestedQuery).toBe("Project Hail Mary Andy Weir");
@@ -73,6 +74,39 @@ describe("lookupSharedBook", () => {
       expect(result.libbyMatch?.shareUrl).toBe(
         "https://share.libbyapp.com/title/5662538",
       );
+    }
+  });
+
+  it("parses Goodreads book links end-to-end", async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("www.goodreads.com/book/show/54493401")) {
+        return new Response(
+          `<html><head>
+            <title>Project Hail Mary by Andy Weir | Goodreads</title>
+            <meta property="og:title" content="Project Hail Mary" />
+            <meta property="books:isbn" content="9780593135204" />
+          </head></html>`,
+          { status: 200, headers: { "content-type": "text/html" } },
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const result = await lookupSharedBook(
+      {
+        text: "Check out this book on Goodreads: Project Hail Mary https://www.goodreads.com/book/show/54493401-project-hail-mary",
+      },
+      { fetchImpl: mockFetch },
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.book.source).toBe("goodreads");
+      expect(result.book.title).toBe("Project Hail Mary");
+      expect(result.book.authors).toEqual(["Andy Weir"]);
+      expect(result.book.isbn).toBe("9780593135204");
+      expect(result.suggestedQuery).toBe("Project Hail Mary Andy Weir");
     }
   });
 });

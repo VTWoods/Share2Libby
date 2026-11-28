@@ -4,11 +4,11 @@ Instructions and project context for AI coding agents working on **Share2Libby**
 
 ## Project Overview
 
-**Share2Libby** is a public open-source Progressive Web App (PWA) for sharing book links from reading apps (starting with **The StoryGraph**) and opening them directly in **Libby**, designed for self-hosted Docker deployment behind Caddy.
+**Share2Libby** is a public open-source Progressive Web App (PWA) for sharing book links from reading apps (**The StoryGraph** and **Goodreads**) and opening them directly in **Libby**, designed for self-hosted Docker deployment behind Caddy.
 
 - **Repository:** `VTWoods/Share2Libby` (default branch: `main`)
 - **License:** MIT
-- **Status:** Bootstrapped PWA with Android Web Share Target (`/share`), extensible source provider registry (`StoryGraph`), SSRF-safe server-side metadata lookup, optional OverDrive Thunder title matching, configurable Libby library slug, and Docker/Caddy self-hosting examples.
+- **Status:** Bootstrapped PWA with Android Web Share Target (`/share`), extensible source provider registry (`StoryGraph`, `Goodreads`), SSRF-safe server-side metadata lookup, optional OverDrive Thunder title matching, configurable Libby library slug, and Docker/Caddy self-hosting examples.
 
 ## Keeping `AGENTS.md` Up to Date (Required)
 
@@ -19,7 +19,9 @@ Agents working in this repository **must** keep this file accurate and current a
 1. **Web Share Target & PWA Shell (`src/app/manifest.ts`, `public/sw.js`, `src/app/share/page.tsx`):** Registers `/share` as a `GET` Web Share Target (`share_title`, `share_text`, `share_url`), caches the static shell without caching `/api/*` or `/share`, and includes an in-app `PwaInstallButton` (`beforeinstallprompt` + iOS/Android install instructions).
 2. **Extensible Book Source Registry (`src/lib/sources/`):**
    - `url-extractor.ts` extracts the first valid `http(s)` URL from `share_url`, `share_text`, or pasted text (handling Android apps that embed URLs inside `share_text`).
-   - `storygraph.ts` validates StoryGraph book URLs (`app.thestorygraph.com/books/<id>` and `thestorygraph.com/books/<id>`), rejects non-book pages cleanly, fetches and parses OpenGraph/JSON-LD/HTML metadata (title, authors, cover, description, ISBN, pages, publication year), and falls back to parsing `shareTitle`/`shareText` if StoryGraph blocks or fails to respond.
+   - `html-utils.ts` provides shared HTML entity decoding, meta/OpenGraph extraction, JSON-LD `Book` parsing, and ISBN/page/year extraction.
+   - `storygraph.ts` validates StoryGraph book URLs (`app.thestorygraph.com/books/<id>` and `thestorygraph.com/books/<id>`), rejects non-book pages cleanly, fetches and parses OpenGraph/JSON-LD/HTML metadata, and falls back to parsing `shareTitle`/`shareText` if StoryGraph blocks or fails to respond.
+   - `goodreads.ts` validates Goodreads book URLs (`goodreads.com/book/show/<id>`, `m.goodreads.com/book/show/<id>`, `goodreads.com/book/isbn/<isbn>`), rejects non-book pages cleanly, parses JSON-LD/OpenGraph/HTML metadata (stripping Goodreads review boilerplate), and falls back to parsing mobile share text on fetch failures.
    - `registry.ts` validates links against registered providers and returns structured errors (`MISSING_URL`, `INVALID_URL`, `UNSUPPORTED_SOURCE`, `UNSUPPORTED_PAGE`, `FETCH_FAILED`, `PARSE_FAILED`) along with the list of supported sources.
 3. **Libby Link Builder & Direct Title Lookup (`src/lib/libby.ts`):** Normalizes a user's optional Libby library slug (or pasted `libbyapp.com/library/...` URL), generates standard and Deep Search Libby URLs, and performs a best-effort non-blocking OverDrive Thunder API lookup to offer direct `share.libbyapp.com/title/{id}` links.
 4. **Mobile-First UI (`src/components/share2libby-app.tsx`, `src/components/book-result-card.tsx`):** Shows parsed book details, query refinement presets (Title + Author, Title only, ISBN, custom input), one-tap **Open in Libby**, Deep Search, copy-to-clipboard, local library slug settings, and local recent lookup history (`localStorage`).
@@ -69,6 +71,9 @@ Agents working in this repository **must** keep this file accurate and current a
 │   │   ├── libby.test.ts            # Unit tests for Libby helpers and SSRF hostname checks
 │   │   ├── storage.ts               # Browser localStorage helpers (library slug & recent lookups)
 │   │   └── sources/
+│   │       ├── goodreads.ts         # Goodreads URL validator, JSON-LD/OG/HTML parser & fallback
+│   │       ├── goodreads.test.ts    # Unit tests for Goodreads parser
+│   │       ├── html-utils.ts        # Shared HTML entity, meta, JSON-LD & ISBN/page/year helpers
 │   │       ├── registry.ts          # Source provider registry & lookupSharedBook entrypoint
 │   │       ├── registry.test.ts     # Unit tests for source validation & lookup orchestration
 │   │       ├── storygraph.ts        # StoryGraph URL validator, HTML/OG/JSON-LD parser & fallback

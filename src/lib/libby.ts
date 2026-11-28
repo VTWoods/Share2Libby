@@ -1,4 +1,5 @@
 import { safeFetchText } from "@/lib/fetcher";
+import { cleanBookTitle } from "@/lib/sources/html-utils";
 import type { LibbyMatch, ParsedBook } from "@/types/book";
 
 /**
@@ -22,11 +23,12 @@ export function normalizeLibrarySlug(raw: string | undefined | null): string {
 }
 
 export function buildSuggestedQuery(book: Pick<ParsedBook, "title" | "authors">): string {
+  const { title } = cleanBookTitle(book.title);
   const primaryAuthor = book.authors[0]?.trim();
   if (primaryAuthor) {
-    return `${book.title.trim()} ${primaryAuthor}`.trim();
+    return `${title} ${primaryAuthor}`.trim();
   }
-  return book.title.trim();
+  return title;
 }
 
 /**
@@ -57,7 +59,7 @@ export function buildLibbyTitleUrl(titleId: string, librarySlug?: string): strin
   const cleanId = titleId.replace(/[^0-9a-zA-Z_-]/g, "");
   const slug = normalizeLibrarySlug(librarySlug);
   if (slug) {
-    return `https://libbyapp.com/library/${slug}/generated-36531/page-1/${cleanId}`;
+    return `https://libbyapp.com/library/${slug}/everything/page-1/${cleanId}`;
   }
   return `https://share.libbyapp.com/title/${cleanId}`;
 }
@@ -177,9 +179,7 @@ export async function lookupLibbyMatch(
         bestItem.covers?.cover300Wide?.href ??
         bestItem.covers?.cover150Wide?.href,
       shareUrl: buildLibbyShareUrl(titleId),
-      libraryUrl: slug
-        ? `https://libbyapp.com/library/${slug}/search/query-${encodeURIComponent(query)}/page-1/${titleId}`
-        : undefined,
+      libraryUrl: slug ? buildLibbyTitleUrl(titleId, slug) : undefined,
       isOwned: bestItem.isOwned,
       isAvailable: bestItem.isAvailable,
     };

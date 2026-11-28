@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   buildLibbySearchUrl,
+  buildLibbyTitleUrl,
   normalizeLibrarySlug,
 } from "@/lib/libby";
 import type { LibbyMatch, ParsedBook } from "@/types/book";
@@ -46,16 +47,28 @@ export function BookResultCard({
     { deep: true },
   );
 
-  // If OverDrive Thunder found a direct title match, prefer its share URL when no
-  // library slug is configured (works with any user's active library in Libby).
-  const primaryLibbyUrl = normalizedSlug
-    ? searchUrl
-    : libbyMatch?.shareUrl ?? searchUrl;
+  const directTitleUrl = libbyMatch
+    ? buildLibbyTitleUrl(libbyMatch.titleId, normalizedSlug)
+    : undefined;
+  const queryWasEdited = query.trim() !== suggestedQuery.trim();
 
-  const primaryButtonLabel = normalizedSlug
-    ? `Open in Libby (${normalizedSlug})`
-    : libbyMatch
-      ? "Open Title in Libby"
+  // When OverDrive Thunder matched the book ID and the user hasn't edited the query,
+  // link directly to the book in Libby (/library/<slug>/everything/page-1/<id>)
+  // so Android/iOS opens the exact title inside the native Libby app.
+  const useDirectPrimary = Boolean(directTitleUrl && !queryWasEdited);
+  const primaryLibbyUrl = useDirectPrimary ? directTitleUrl! : searchUrl;
+
+  const formatLabel =
+    libbyMatch?.format === "audiobook"
+      ? "Audiobook"
+      : libbyMatch?.format === "ebook"
+        ? "eBook"
+        : "Book";
+
+  const primaryButtonLabel = useDirectPrimary
+    ? `Open ${formatLabel} in Libby`
+    : normalizedSlug
+      ? `Search in Libby (${normalizedSlug})`
       : "Search in Libby";
 
   const coverSrc = book.coverUrl || libbyMatch?.coverUrl;
@@ -117,6 +130,12 @@ export function BookResultCard({
               {book.title}
             </h2>
 
+            {book.series && (
+              <p className="mt-0.5 break-words text-xs font-medium text-teal-300/90">
+                {book.series}
+              </p>
+            )}
+
             {book.authors.length > 0 && (
               <p className="mt-1 break-words text-sm font-medium text-zinc-300">
                 by {book.authors.join(", ")}
@@ -137,12 +156,15 @@ export function BookResultCard({
           </p>
         )}
 
-        {libbyMatch && (
+        {libbyMatch && directTitleUrl && (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 font-semibold text-emerald-300">
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                <span>Direct Libby title match found</span>
+                <span>
+                  Direct Libby match
+                  {libbyMatch.isAvailable ? " • Available now" : ""}
+                </span>
               </p>
               <p className="mt-0.5 truncate text-zinc-300">
                 {libbyMatch.title}
@@ -151,12 +173,12 @@ export function BookResultCard({
               </p>
             </div>
             <a
-              href={libbyMatch.shareUrl}
+              href={directTitleUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1.5 font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
             >
-              Direct
+              Open
             </a>
           </div>
         )}
@@ -238,7 +260,17 @@ export function BookResultCard({
           </a>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {normalizedSlug ? (
+            {useDirectPrimary ? (
+              <a
+                href={searchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800/70 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Search All Formats</span>
+              </a>
+            ) : normalizedSlug ? (
               <a
                 href={deepSearchUrl}
                 target="_blank"

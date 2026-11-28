@@ -1,3 +1,4 @@
+import { goodreadsProvider } from "@/lib/sources/goodreads";
 import { storyGraphProvider } from "@/lib/sources/storygraph";
 import {
   SourceValidationError,
@@ -12,7 +13,10 @@ import type {
   SupportedSourceInfo,
 } from "@/types/book";
 
-const PROVIDERS: readonly BookSourceProvider[] = [storyGraphProvider];
+const PROVIDERS: readonly BookSourceProvider[] = [
+  storyGraphProvider,
+  goodreadsProvider,
+];
 
 export function listSupportedSources(): SupportedSourceInfo[] {
   return PROVIDERS.map((provider) => provider.info);
@@ -30,10 +34,11 @@ export async function lookupSharedBook(
   const extractedUrl = extractSharedUrl(payload);
 
   if (!extractedUrl) {
+    const names = supportedSources.map((s) => s.name).join(" or ");
     return {
       ok: false,
       code: "MISSING_URL",
-      error: "No valid link was found in what you shared. Paste or share a StoryGraph book link.",
+      error: `No valid link was found in what you shared. Paste or share a ${names} book link.`,
       supportedSources,
     };
   }

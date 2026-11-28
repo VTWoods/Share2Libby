@@ -1,4 +1,4 @@
-export type SourceId = "storygraph";
+export type SourceId = "storygraph" | "goodreads";
 
 export interface SupportedSourceInfo {
   id: SourceId;
@@ -21,6 +21,7 @@ export interface ParsedBook {
   sourceUrl: string;
   sourceBookId: string;
   title: string;
+  series?: string;
   authors: string[];
   description?: string;
   coverUrl?: string;

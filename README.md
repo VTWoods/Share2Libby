@@ -5,7 +5,7 @@ A lightweight, self-hosted Progressive Web App (PWA) that lets you share book li
 ## Features
 
 - **Native Web Share Target (Android PWA):** Install Share2Libby on your phone and share books directly from supported apps via the system Share menu.
-- **Extensible Source Validation & Lookup:** Starts with **The StoryGraph** (`app.thestorygraph.com/books/...`), validates that shared links are supported, fetches book metadata (title, author, cover, ISBN, pages, publication year, description), and falls back cleanly to shared text if a page is temporarily unavailable.
+- **Extensible Source Validation & Lookup:** Supports **The StoryGraph** (`app.thestorygraph.com/books/...`) and **Goodreads** (`goodreads.com/book/show/...` & `goodreads.com/book/isbn/...`), validates that shared links are supported, fetches book metadata (title, author, cover, ISBN, pages, publication year, description), and falls back cleanly to shared text if a page is temporarily unavailable.
 - **One-Tap Open in Libby:** Displays the parsed book card, lets you refine the search query (Title + Author, Title only, ISBN, or custom text), optionally resolves a direct Libby title link (`share.libbyapp.com/title/...`), and opens **Libby** (including your configured library catalog or Deep Search for *Notify Me*).
 - **Mobile-First & Stateless:** Built with Next.js 15, Tailwind CSS v4, and Docker standalone output — no database required. Your optional Libby library slug and recent lookups stay locally on your device.
 
@@ -34,7 +34,7 @@ See [examples/README.md](examples/README.md) for a ready-to-use Docker Compose a
 
 ## Adding New Book Sources
 
-Sources live behind the `BookSourceProvider` interface in `src/lib/sources/`. To add another source (e.g. Goodreads, Bookshop.org, Open Library):
+Sources live behind the `BookSourceProvider` interface in `src/lib/sources/`. To add another source (e.g. Bookshop.org, Amazon, Open Library):
 
 1. Create a provider module in `src/lib/sources/<source>.ts`.
 2. Add its `SourceId` in `src/types/book.ts`.
